@@ -1,0 +1,273 @@
+* {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+body {
+    margin: 0;
+    padding: 0;
+    width: 100vw;
+    height: 100vh;
+    background: radial-gradient(circle at center, #1f2619 0%, #0d110a 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    overflow: hidden;
+    font-family: 'Courier New', Courier, monospace;
+    color: #f3e5ab;
+}
+
+/* HORNÍ LIŠTA - POUZE DVA HP BARY */
+#hud {
+    width: 100%;
+    max-width: 540px;
+    padding: 18px 14px 8px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    z-index: 20;
+}
+.hp-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.hp-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+    text-shadow: 1px 1px 0 #000;
+}
+.hp-container.enemy .hp-header {
+    flex-direction: row-reverse;
+    color: #ff8a80;
+}
+.hp-container.player .hp-header {
+    color: #82b1ff;
+}
+.hp-bar-frame {
+    width: 100%;
+    height: 20px;
+    background: #14100c;
+    border: 3px solid #6e5636;
+    box-shadow: inset 0 0 6px #000, 0 3px 6px rgba(0,0,0,0.8);
+    position: relative;
+    padding: 2px;
+}
+.hp-bar-fill {
+    height: 100%;
+    width: 100%;
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hp-container.player .hp-bar-fill {
+    background: linear-gradient(180deg, #4da6ff 0%, #1565c0 100%);
+    box-shadow: 0 0 8px rgba(77, 166, 255, 0.6);
+}
+.hp-container.enemy .hp-bar-fill {
+    background: linear-gradient(180deg, #ff5252 0%, #b71c1c 100%);
+    box-shadow: 0 0 8px rgba(255, 82, 82, 0.6);
+    margin-left: auto;
+}
+
+/* STŘED OBRAZOVKY - ŠACHOVNICE */
+#arena {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 8px;
+    position: relative;
+}
+#board-wrapper {
+    position: relative;
+    width: min(96vw, 72vh);
+    height: min(96vw, 72vh);
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.9);
+    border: 3px solid #4a3a22;
+    background: #1b2216;
+}
+#board-bg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    object-fit: cover;
+}
+#grid-overlay {
+    position: absolute;
+    top: 13.8%;
+    left: 13.8%;
+    width: 72.4%;
+    height: 72.4%;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(8, 1fr);
+}
+.square {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+}
+.square.selected {
+    background: rgba(100, 181, 246, 0.38);
+    box-shadow: inset 0 0 0 2px #82b1ff;
+}
+.square.last-move {
+    background: rgba(255, 213, 79, 0.25);
+}
+.square.valid-move::after {
+    content: '';
+    width: 28%;
+    height: 28%;
+    border-radius: 50%;
+    background: rgba(130, 177, 255, 0.75);
+    box-shadow: 0 0 6px #000;
+    pointer-events: none;
+}
+.square.valid-capture::after {
+    content: '';
+    width: 82%;
+    height: 82%;
+    border-radius: 50%;
+    border: 3px solid rgba(255, 82, 82, 0.85);
+    box-shadow: 0 0 6px #000;
+    pointer-events: none;
+}
+
+/* POSTAVIČKY NA ŠACHOVNICI */
+.piece {
+    position: absolute;
+    bottom: 6%;
+    width: 118%;
+    height: 132%;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: bottom center;
+    image-rendering: pixelated;
+    pointer-events: none;
+    z-index: 5;
+    transition: transform 0.22s cubic-bezier(0.25, 1, 0.5, 1);
+    filter: drop-shadow(0 3px 2px rgba(0,0,0,0.75));
+}
+
+/* ANIMACE ÚTOKU A ZÁSAHU */
+@keyframes screenShake {
+    0%, 100% { transform: translate(0, 0); }
+    15% { transform: translate(-7px, 5px); }
+    30% { transform: translate(7px, -5px); }
+    45% { transform: translate(-6px, -4px); }
+    60% { transform: translate(6px, 4px); }
+    75% { transform: translate(-3px, 2px); }
+}
+.shake {
+    animation: screenShake 0.38s ease-in-out;
+}
+
+@keyframes hitFlash {
+    0% { filter: brightness(3) drop-shadow(0 0 10px #fff); transform: scale(1.15); }
+    50% { filter: brightness(1.8) sepia(1) hue-rotate(-50deg) saturate(5); }
+    100% { filter: drop-shadow(0 3px 2px rgba(0,0,0,0.75)); transform: scale(1); }
+}
+.piece-hit {
+    animation: hitFlash 0.4s ease-out;
+}
+
+.projectile {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    z-index: 30;
+    pointer-events: none;
+    transition: left 0.26s linear, top 0.26s linear;
+}
+.projectile.player-magic {
+    background: radial-gradient(circle, #ffffff 10%, #4fc3f7 55%, #0288d1 100%);
+    box-shadow: 0 0 14px 5px rgba(79, 195, 247, 0.9);
+}
+.projectile.enemy-magic {
+    background: radial-gradient(circle, #fff59d 10%, #ff7043 55%, #d50000 100%);
+    box-shadow: 0 0 14px 5px rgba(255, 87, 34, 0.9);
+}
+
+.floating-dmg {
+    position: absolute;
+    font-size: 20px;
+    font-weight: bold;
+    z-index: 40;
+    pointer-events: none;
+    text-shadow: 2px 2px 0 #000, -1px -1px 0 #000;
+    animation: floatUp 0.9s ease-out forwards;
+}
+@keyframes floatUp {
+    0% { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
+    30% { opacity: 1; transform: translate(-50%, -18px) scale(1.2); }
+    100% { opacity: 0; transform: translate(-50%, -46px) scale(1); }
+}
+
+#footer-status {
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    color: #c5b378;
+    letter-spacing: 1px;
+    text-shadow: 1px 1px 0 #000;
+    padding-bottom: 8px;
+}
+
+#modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 10, 6, 0.86);
+    z-index: 100;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+.modal-box {
+    background: #1c2217;
+    border: 3px solid #8c6d3f;
+    padding: 24px;
+    max-width: 340px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 0 30px #000;
+}
+.modal-box h2 {
+    margin: 0 0 10px 0;
+    color: #ffd54f;
+    font-size: 22px;
+}
+.modal-box p {
+    margin: 0 0 20px 0;
+    font-size: 14px;
+    line-height: 1.4;
+}
+.btn {
+    background: linear-gradient(180deg, #3b5928 0%, #233617 100%);
+    border: 2px solid #9e824c;
+    color: #f3e5ab;
+    padding: 12px 22px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    width: 100%;
+}
+.btn:active {
+    transform: scale(0.97);
+}
