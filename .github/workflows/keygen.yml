@@ -1,0 +1,27 @@
+name: Generate Keystore
+
+on:
+  workflow_dispatch:
+
+jobs:
+  keygen:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+
+    - name: Generate Keystore
+      run: |
+        keytool -genkeypair -v -keystore release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias adventurechess -storepass Adventure2026 -keypass Adventure2026 -dname "CN=AdventureChess, OU=Game, O=MuziTechno, L=Prague, S=Czechia, C=CZ"
+        base64 -w 0 release-key.jks > keystore_base64.txt
+
+    - name: Upload Keystore Artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: signing-key-files
+        path: |
+          release-key.jks
+          keystore_base64.txt
